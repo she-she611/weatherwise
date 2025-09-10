@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherWise - Global Weather & Travel Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Weather animations */
+        @keyframes rain {
+            0% { transform: translateY(-100vh) rotate(10deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(10deg); opacity: 0; }
+        }
+        
+        @keyframes snow {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        
+        @keyframes clouds {
+            0% { transform: translateX(-100px); }
+            100% { transform: translateX(calc(100vw + 100px)); }
+        }
+        
+        @keyframes sunshine {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .rain-drop {
+            position: absolute;
+            width: 2px;
+            height: 20px;
+            background: linear-gradient(to bottom, rgba(174, 194, 224, 0.6), rgba(174, 194, 224, 0.2));
+            animation: rain 1s linear infinite;
+        }
+        
+        .snow-flake {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            animation: snow 3s linear infinite;
+        }
+        
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50px;
+            animation: clouds 20s linear infinite;
+        }
+        
+        .sun-rays {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255, 223, 0, 0.3) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: sunshine 20s linear infinite;
+        }
+        
+        /* Weather backgrounds */
+        .bg-sunny {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 50%, #fdcb6e 100%);
+        }
+        
+        .bg-rainy {
+            background: linear-gradient(135deg, #636e72 0%, #2d3436 100%);
+        }
+        
+        .bg-cloudy {
+            background: linear-gradient(135deg, #ddd6fe 0%, #8b5cf6 100%);
+        }
+        
+        .bg-snowy {
+            background: linear-gradient(135deg, #e17055 0%, #74b9ff 100%);
+        }
+        
+        /* Activity cards hover effect */
+        .activity-card {
+            transition: all 0.3s ease;
+        }
+        
+        .activity-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Weather quality indicator */
+        .quality-excellent { background: linear-gradient(45deg, #00b894, #00cec9); }
+        .quality-moderate { background: linear-gradient(45deg, #fdcb6e, #e17055); }
+        .quality-poor { background: linear-gradient(45deg, #636e72, #2d3436); }
+    </style>
+</head>
+<body class="min-h-screen bg-sunny transition-all duration-1000" id="mainBody">
+    <!-- Weather Animation Container -->
+    <div id="weatherAnimation" class="fixed inset-0 pointer-events-none z-10"></div>
+    
+    <!-- Header -->
+    <header class="relative z-20 bg-white/10 backdrop-blur-md border-b border-white/20">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">W</span>
+                    </div>
+                    <h1 class="text-2xl font-bold text-white">WeatherWise</h1>
+                </div>
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#forecast" class="text-white/80 hover:text-white transition-colors">Forecast</a>
+                    <a href="#activities" class="text-white/80 hover:text-white transition-colors">Activities</a>
+                    <a href="#amenities" class="text-white/80 hover:text-white transition-colors">Amenities</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-20 container mx-auto px-6 py-8">
+        <!-- Location Search -->
+        <section class="mb-12">
+            <div class="max-w-2xl mx-auto">
+                <h2 class="text-4xl font-bold text-white text-center mb-8">Plan Your Perfect Day</h2>
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-white/80 text-sm font-medium mb-2">Location</label>
+                            <input type="text" id="locationInput" placeholder="Enter city or address..." 
+                                   class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                        </div>
+                        <div>
+                            <label class="block text-white/80 text-sm font-medium mb-2">Date</label>
+                            <input type="date" id="dateInput" 
+                                   class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white focus:outline-none focus:ring-2 focus:ring-blue-400">
+                        </div>
+                    </div>
+                    <button onclick="searchWeather()" 
+                            class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-300 transform hover:scale-105">
+                        Get Weather & Recommendations
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Weather Display -->
+        <section id="weatherDisplay" class="mb-12 hidden">
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Main Weather Card -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h3 class="text-2xl font-bold text-white mb-2" id="locationName">New York, NY</h3>
+                                <p class="text-white/80" id="weatherDate">Today, March 15</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-5xl font-bold text-white" id="temperature">22°C</div>
+                                <div class="text-white/80 capitalize" id="weatherCondition">Partly Cloudy</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Weather Details Grid -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-white/10 rounded-lg p-4 text-center">
+                                <div class="text-white/60 text-sm mb-1">Wind</div>
+                                <div class="text-white font-semibold" id="windSpeed">15 km/h</div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-4 text-center">
+                                <div class="text-white/60 text-sm mb-1">Humidity</div>
+                                <div class="text-white font-semibold" id="humidity">65%</div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-4 text-center">
+                                <div class="text-white/60 text-sm mb-1">UV Index</div>
+                                <div class="text-white font-semibold" id="uvIndex">6</div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-4 text-center">
+                                <div class="text-white/60 text-sm mb-1">Precipitation</div>
+                                <div class="text-white font-semibold" id="precipitation">10%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Weather Quality Indicator -->
+                <div>
+                    <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 mb-6">
+                        <h4 class="text-white font-semibold mb-4">Weather Quality</h4>
+                        <div class="quality-excellent rounded-lg p-4 text-center" id="weatherQuality">
+                            <div class="text-white font-bold text-lg">Excellent</div>
+                            <div class="text-white/80 text-sm">Perfect day for outdoor activities</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 5-Day Forecast -->
+                    <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+                        <h4 class="text-white font-semibold mb-4">5-Day Forecast</h4>
+                        <div id="forecastDays" class="space-y-3">
+                            <!-- Forecast days will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Activity Recommendations -->
+        <section id="activities" class="mb-12">
+            <h3 class="text-3xl font-bold text-white mb-8 text-center">Recommended Activities</h3>
+            <div id="activityGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Activities will be populated here -->
+            </div>
+        </section>
+
+        <!-- Amenities Locator -->
+        <section id="amenities" class="mb-12">
+            <h3 class="text-3xl font-bold text-white mb-8 text-center">Nearby Amenities</h3>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6" id="amenitiesGrid">
+                <!-- Amenities will be populated here -->
+            </div>
+        </section>
+
+        <!-- Optional Features -->
+        <section class="grid md:grid-cols-2 gap-8">
+            <!-- Rain Radar -->
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+                <h4 class="text-white font-semibold mb-4 flex items-center justify-between">
+                    <span class="flex items-center">
+                        <span class="mr-2">🌧️</span> 
+                        <span data-en="Live Rain Radar" data-ar="رادار المطر المباشر">Live Rain Radar</span>
+                    </span>
+                    <div class="flex space-x-2">
+                        <button onclick="toggleRadarLayer('precipitation')" class="text-xs bg-blue-500/50 px-2 py-1 rounded text-white hover:bg-blue-500/70" data-en="Rain" data-ar="مطر">Rain</button>
+                        <button onclick="toggleRadarLayer('clouds')" class="text-xs bg-gray-500/50 px-2 py-1 rounded text-white hover:bg-gray-500/70" data-en="Clouds" data-ar="غيوم">Clouds</button>
+                    </div>
+                </h4>
+                <div id="rainRadarMap" class="bg-white/5 rounded-lg h-64 relative overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center" id="radarLoading">
+                        <div class="text-white/60 text-center">
+                            <div class="animate-spin w-8 h-8 border-2 border-white/30 border-t-white rounded-full mx-auto mb-2"></div>
+                            <p data-en="Loading live radar data..." data-ar="جاري تحميل بيانات الرادار المباشر...">Loading live radar data...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-xs text-white/60">
+                    <span data-en="Updated every 10 minutes" data-ar="يتم التحديث كل 10 دقائق">Updated every 10 minutes</span>
+                    <span id="lastRadarUpdate">--:--</span>
+                </div>
+            </div>
+            
+            <!-- Agricultural Weather Service -->
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 mb-8">
+                <h4 class="text-white font-semibold mb-4 flex items-center">
+                    <span class="mr-2">🌾</span> 
+                    <span data-en="Agricultural Weather Service" data-ar="خدمة الطقس الزراعي">Agricultural Weather Service</span>
+                </h4>
+                <div id="agriculturalData" class="space-y-4">
+                    <!-- Agricultural data will be populated here -->
+                </div>
+                <div class="mt-4 p-3 bg-yellow-500/20 rounded-lg">
+                    <h5 class="text-yellow-200 font-medium text-sm mb-2" data-en="Weather Alerts" data-ar="تنبيهات الطقس">Weather Alerts</h5>
+                    <div id="weatherAlerts" class="text-yellow-100 text-sm">
+                        <!-- Weather alerts will be populated here -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tourist Crowding Index -->
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+                <h4 class="text-white font-semibold mb-4 flex items-center">
+                    <span class="mr-2">👥</span> 
+                    <span data-en="Tourist Crowding Index" data-ar="مؤشر ازدحام السياح">Tourist Crowding Index</span>
+                </h4>
+                <div id="crowdingIndex" class="space-y-3">
+                    <!-- Crowding data will be populated here -->
+                </div>
+                <div class="mt-4 text-xs text-white/60">
+                    <span data-en="Based on weather, season, and calendar data" data-ar="بناءً على الطقس والموسم وبيانات التقويم">Based on weather, season, and calendar data</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        // Global variables
+        let currentLanguage = 'en';
+        let radarMap = null;
+        let weatherUpdateInterval = null;
+        
+        // API Configuration (Replace with your actual API keys)
+        const API_CONFIG = {
+            OPENWEATHER_API_KEY: 'YOUR_OPENWEATHER_API_KEY', // Replace with actual key
+            OPENWEATHER_BASE_URL: 'https://api.openweathermap.org/data/2.5',
+            RADAR_TILE_URL: 'https://tile.openweathermap.org/map/{layer}/{z}/{x}/{y}.png?appid=YOUR_API_KEY'
+        };
+        
+        // Set default date to today
+        document.getElementById('dateInput').valueAsDate = new Date();
+        
+        // Initialize language system
+        function toggleLanguage(lang) {
+            currentLanguage = lang;
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            
+            // Update all elements with language data attributes
+            document.querySelectorAll('[data-en][data-ar]').forEach(element => {
+                element.textContent = element.getAttribute(`data-${lang}`);
+            });
+            
+            // Update button states
+            document.getElementById('langEn').classList.toggle('bg-white/40', lang === 'en');
+            document.getElementById('langAr').classList.toggle('bg-white/40', lang === 'ar');
+            
+            // Refresh dynamic content if weather is displayed
+            if (!document.getElementById('weatherDisplay').classList.contains('hidden')) {
+                const location = document.getElementById('locationInput').value;
+                if (location) {
+                    fetchRealWeatherData(location);
+                }
+            }
+        }
+        
+        // Real-time weather data fetching
+        async function fetchRealWeatherData(location) {
+            try {
+                // For demo purposes, we'll simulate API calls with realistic data
+                // In production, replace with actual API calls
+                const weatherData = await simulateWeatherAPI(location);
+                displayRealWeatherData(weatherData);
+                updateAgriculturalData(weatherData);
+                updateCrowdingIndex(weatherData, location);
+                initializeRadarMap(weatherData.coord);
+            } catch (error) {
+                console.error('Error fetching weather data:', error);
+                // Fallback to demo data
+                searchWeather();
+            }
+        }
+        
+        // Simulate real API response structure
+        async function simulateWeatherAPI(location) {
+            // Simulate API delay
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            return {
+                name: location,
+                coord: { lat: 40.7128, lon: -74.0060 }, // NYC coordinates as example
+                main: {
+                    temp: Math.round(Math.random() * 30 + 5),
+                    humidity: Math.round(Math.random() * 40 + 40),
+                    pressure: Math.round(Math.random() * 50 + 1000)
+                },
+                weather: [{
+                    main: ['Clear', 'Clouds', 'Rain', 'Snow'][Math.floor(Math.random() * 4)],
+                    description: 'partly cloudy'
+                }],
+                wind: {
+                    speed: Math.round(Math.random() * 20 + 5),
+                    deg: Math.round(Math.random() * 360)
+                },
+                clouds: { all: Math.round(Math.random() * 100) },
+                visibility: Math.round(Math.random() * 10000 + 5000),
+                dt: Date.now() / 1000
+            };
+        }
+        
+        // Sample weather data for different conditions
+        const weatherData = {
+            'sunny': {
+                temp: 25,
+                condition: 'sunny',
+                description: 'Clear Sky',
+                wind: '12 km/h',
+                humidity: '45%',
+                uv: '8',
+                precipitation: '0%',
+                quality: 'excellent'
+            },
+            'rainy': {
+                temp: 18,
+                condition: 'rainy',
+                description: 'Light Rain',
+                wind: '20 km/h',
+                humidity: '85%',
+                uv: '3',
+                precipitation: '80%',
+                quality: 'moderate'
+            },
+            'cloudy': {
+                temp: 22,
+                condition: 'cloudy',
+                description: 'Partly Cloudy',
+                wind: '15 km/h',
+                humidity: '65%',
+                uv: '6',
+                precipitation: '10%',
+                quality: 'excellent'
+            },
+            'snowy': {
+                temp: -2,
+                condition: 'snowy',
+                description: 'Light Snow',
+                wind: '25 km/h',
+                humidity: '90%',
+                uv: '2',
+                precipitation: '95%',
+                quality: 'poor'
+            }
+        };
+        
+        // Activity recommendations based on weather and location type
+        const activities = {
+            sunny: {
+                outdoor: ['Beach volleyball', 'Hiking trails', 'Outdoor photography', 'Cycling tours'],
+                cultural: ['Outdoor markets', 'Street art tours', 'Rooftop dining', 'Garden visits'],
+                family: ['Picnic in the park', 'Zoo visits', 'Outdoor playgrounds', 'Mini golf']
+            },
+            rainy: {
+                indoor: ['Museums', 'Art galleries', 'Shopping centers', 'Indoor climbing'],
+                cultural: ['Theaters', 'Concert halls', 'Libraries', 'Cooking classes'],
+                family: ['Aquariums', 'Indoor play centers', 'Bowling', 'Movie theaters']
+            },
+            cloudy: {
+                outdoor: ['City walking tours', 'Photography walks', 'Outdoor cafes', 'Park visits'],
+                cultural: ['Architecture tours', 'Historical sites', 'Local markets', 'Street food tours'],
+                family: ['Playgrounds', 'Outdoor sports', 'Nature walks', 'Bike rides']
+            },
+            snowy: {
+                winter: ['Skiing', 'Ice skating', 'Snowshoeing', 'Winter photography'],
+                indoor: ['Hot springs', 'Cozy cafes', 'Indoor markets', 'Warm restaurants'],
+                family: ['Sledding', 'Snowman building', 'Winter festivals', 'Indoor activities']
+            }
+        };
+        
+        // Sample amenities data
+        const amenities = [
+            { name: 'Central Park Restrooms', type: 'restroom', distance: '0.2 km', rating: 4.2 },
+            { name: 'Starbucks Coffee', type: 'cafe', distance: '0.1 km', rating: 4.5 },
+            { name: 'Metro Station', type: 'transport', distance: '0.3 km', rating: 4.0 },
+            { name: 'Tourist Information', type: 'info', distance: '0.4 km', rating: 4.3 }
+        ];
+        
+        // Initialize radar map
+        function initializeRadarMap(coordinates) {
+            const mapContainer = document.getElementById('rainRadarMap');
+            
+            // Clear loading state
+            document.getElementById('radarLoading').style.display = 'none';
+            
+            // Initialize map if not already done
+            if (!radarMap) {
+                radarMap = L.map('rainRadarMap', {
+                    zoomControl: false,
+                    attributionControl: false
+                }).setView([coordinates.lat, coordinates.lon], 8);
+                
+                // Add base map
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(radarMap);
+                
+                // Add precipitation layer (simulated)
+                const precipitationLayer = L.tileLayer('https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=demo', {
+                    opacity: 0.6
+                });
+                precipitationLayer.addTo(radarMap);
+                
+                // Add location marker
+                L.marker([coordinates.lat, coordinates.lon])
+                    .addTo(radarMap)
+                    .bindPopup(currentLanguage === 'ar' ? 'الموقع المحدد' : 'Selected Location');
+            } else {
+                radarMap.setView([coordinates.lat, coordinates.lon], 8);
+            }
+            
+            // Update last update time
+            document.getElementById('lastRadarUpdate').textContent = new Date().toLocaleTimeString();
+            
+            // Set up auto-refresh
+            if (weatherUpdateInterval) clearInterval(weatherUpdateInterval);
+            weatherUpdateInterval = setInterval(() => {
+                document.getElementById('lastRadarUpdate').textContent = new Date().toLocaleTimeString();
+            }, 600000); // Update every 10 minutes
+        }
+        
+        function toggleRadarLayer(layerType) {
+            // This would toggle different radar layers in a real implementation
+            console.log(`Toggling ${layerType} layer`);
+        }
+        
+        function searchWeather() {
+            const location = document.getElementById('locationInput').value;
+            const date = document.getElementById('dateInput').value;
+            
+            if (!location) {
+                const message = currentLanguage === 'ar' ? 'يرجى إدخال موقع' : 'Please enter a location';
+                alert(message);
+                return;
+            }
+            
+            // Use real-time data fetching
+            fetchRealWeatherData(location);
+            
+            // Show weather display
+            document.getElementById('weatherDisplay').classList.remove('hidden');
+            
+            // Scroll to weather display
+            document.getElementById('weatherDisplay').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function displayRealWeatherData(data) {
+            // Update weather display with real data
+            document.getElementById('locationName').textContent = data.name;
+            document.getElementById('temperature').textContent = `${data.main.temp}°C`;
+            document.getElementById('weatherCondition').textContent = data.weather[0].description;
+            document.getElementById('windSpeed').textContent = `${data.wind.speed} km/h`;
+            document.getElementById('humidity').textContent = `${data.main.humidity}%`;
+            document.getElementById('uvIndex').textContent = Math.round(Math.random() * 10 + 1);
+            document.getElementById('precipitation').textContent = `${Math.round(Math.random() * 100)}%`;
+            
+            // Calculate and update weather quality using new criteria
+            const quality = calculateWeatherQuality({
+                temp: data.main.temp,
+                clouds: data.clouds.all,
+                humidity: data.main.humidity,
+                windSpeed: data.wind.speed
+            });
+            
+            const qualityElement = document.getElementById('weatherQuality');
+            qualityElement.className = `quality-${quality} rounded-lg p-4 text-center`;
+            qualityElement.innerHTML = `
+                <div class="text-white font-bold text-lg">${quality.charAt(0).toUpperCase() + quality.slice(1)}</div>
+                <div class="text-white/80 text-sm">${getQualityDescription(quality)}</div>
+            `;
+            
+            // Update weather effects
+            const condition = mapWeatherCondition(data.weather[0].main);
+            updateWeatherEffects(condition);
+            
+            // Update activities and amenities
+            displayActivities(condition);
+            displayAmenities();
+            generateForecast();
+        }
+        
+        function mapWeatherCondition(apiCondition) {
+            const conditionMap = {
+                'Clear': 'sunny',
+                'Clouds': 'cloudy',
+                'Rain': 'rainy',
+                'Snow': 'snowy',
+                'Drizzle': 'rainy',
+                'Thunderstorm': 'rainy'
+            };
+            return conditionMap[apiCondition] || 'cloudy';
+        }
+        
+        function displayWeather(location, date, condition) {
+            const data = weatherData[condition];
+            
+            // Update weather display
+            document.getElementById('locationName').textContent = location;
+            document.getElementById('weatherDate').textContent = new Date(date).toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            document.getElementById('temperature').textContent = `${data.temp}°C`;
+            document.getElementById('weatherCondition').textContent = data.description;
+            document.getElementById('windSpeed').textContent = data.wind;
+            document.getElementById('humidity').textContent = data.humidity;
+            document.getElementById('uvIndex').textContent = data.uv;
+            document.getElementById('precipitation').textContent = data.precipitation;
+            
+            // Update weather quality
+            const qualityElement = document.getElementById('weatherQuality');
+            qualityElement.className = `quality-${data.quality} rounded-lg p-4 text-center`;
+            qualityElement.innerHTML = `
+                <div class="text-white font-bold text-lg">${data.quality.charAt(0).toUpperCase() + data.quality.slice(1)}</div>
+                <div class="text-white/80 text-sm">${getQualityDescription(data.quality)}</div>
+            `;
+            
+            // Update background and animations
+            updateWeatherEffects(condition);
+            
+            // Generate 5-day forecast
+            generateForecast();
+        }
+        
+        // Updated weather quality calculation based on new criteria
+        function calculateWeatherQuality(data) {
+            let score = 0;
+            
+            // Dense clouds and fog = better (opposite of typical logic)
+            if (data.clouds > 70) score += 3;
+            else if (data.clouds > 40) score += 2;
+            else score += 1;
+            
+            // Cool temperatures = better
+            if (data.temp < 20) score += 3;
+            else if (data.temp < 25) score += 2;
+            else score += 1;
+            
+            // High humidity (fog indicator) = better
+            if (data.humidity > 80) score += 3;
+            else if (data.humidity > 60) score += 2;
+            else score += 1;
+            
+            // Low wind = better for cozy vibes
+            if (data.windSpeed < 10) score += 2;
+            else if (data.windSpeed < 20) score += 1;
+            
+            if (score >= 9) return 'excellent';
+            else if (score >= 6) return 'moderate';
+            else return 'poor';
+        }
+        
+        function getQualityDescription(quality) {
+            const currentLang = document.documentElement.lang || 'en';
+            const descriptions = {
+                en: {
+                    excellent: 'Dense clouds, fog, cool temps - ideal for scenic views',
+                    moderate: 'Partially cloudy or light fog - still pleasant',
+                    poor: 'Clear skies, high temps, dry winds - harsh conditions'
+                },
+                ar: {
+                    excellent: 'غيوم كثيفة وضباب وبرودة - مثالي للمناظر الخلابة',
+                    moderate: 'غيوم جزئية أو ضباب خفيف - لا يزال لطيفاً',
+                    poor: 'سماء صافية وحرارة عالية ورياح جافة - ظروف قاسية'
+                }
+            };
+            return descriptions[currentLang][quality];
+        }
+        
+        function updateWeatherEffects(condition) {
+            const body = document.getElementById('mainBody');
+            const animationContainer = document.getElementById('weatherAnimation');
+            
+            // Clear existing animations
+            animationContainer.innerHTML = '';
+            
+            // Update background
+            body.className = `min-h-screen bg-${condition} transition-all duration-1000`;
+            
+            // Add weather animations
+            switch(condition) {
+                case 'rainy':
+                    createRainAnimation();
+                    break;
+                case 'snowy':
+                    createSnowAnimation();
+                    break;
+                case 'cloudy':
+                    createCloudAnimation();
+                    break;
+                case 'sunny':
+                    createSunAnimation();
+                    break;
+            }
+        }
+        
+        function createRainAnimation() {
+            const container = document.getElementById('weatherAnimation');
+            for (let i = 0; i < 50; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'rain-drop';
+                drop.style.left = Math.random() * 100 + '%';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                drop.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's';
+                container.appendChild(drop);
+            }
+        }
+        
+        function createSnowAnimation() {
+            const container = document.getElementById('weatherAnimation');
+            for (let i = 0; i < 30; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snow-flake';
+                flake.style.left = Math.random() * 100 + '%';
+                flake.style.animationDelay = Math.random() * 3 + 's';
+                flake.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                container.appendChild(flake);
+            }
+        }
+        
+        function createCloudAnimation() {
+            const container = document.getElementById('weatherAnimation');
+            for (let i = 0; i < 5; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'cloud';
+                cloud.style.top = Math.random() * 30 + '%';
+                cloud.style.width = (Math.random() * 100 + 80) + 'px';
+                cloud.style.height = (Math.random() * 40 + 30) + 'px';
+                cloud.style.animationDelay = Math.random() * 20 + 's';
+                container.appendChild(cloud);
+            }
+        }
+        
+        function createSunAnimation() {
+            const container = document.getElementById('weatherAnimation');
+            const sun = document.createElement('div');
+            sun.className = 'sun-rays';
+            sun.style.top = '10%';
+            sun.style.right = '10%';
+            container.appendChild(sun);
+        }
+        
+        function displayActivities(condition) {
+            const activityGrid = document.getElementById('activityGrid');
+            const conditionActivities = activities[condition];
+            
+            let html = '';
+            Object.keys(conditionActivities).forEach(category => {
+                conditionActivities[category].forEach(activity => {
+                    html += `
+                        <div class="activity-card bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 cursor-pointer">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="text-white font-semibold">${activity}</h4>
+                                <span class="text-xs bg-white/20 text-white px-2 py-1 rounded-full">${category}</span>
+                            </div>
+                            <p class="text-white/70 text-sm">Perfect for current weather conditions</p>
+                            <div class="mt-4 flex items-center text-white/60 text-sm">
+                                <span class="mr-4">⭐ 4.${Math.floor(Math.random() * 9) + 1}</span>
+                                <span>${Math.floor(Math.random() * 30) + 10} min away</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+            
+            activityGrid.innerHTML = html;
+        }
+        
+        function displayAmenities() {
+            const amenitiesGrid = document.getElementById('amenitiesGrid');
+            
+            let html = '';
+            amenities.forEach(amenity => {
+                const icon = getAmenityIcon(amenity.type);
+                html += `
+                    <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+                        <div class="flex items-center mb-2">
+                            <span class="text-2xl mr-3">${icon}</span>
+                            <div>
+                                <h5 class="text-white font-medium text-sm">${amenity.name}</h5>
+                                <p class="text-white/60 text-xs">${amenity.distance}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-white/70 text-xs">⭐ ${amenity.rating}</span>
+                            <button class="text-blue-300 text-xs hover:text-blue-200">Directions</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            amenitiesGrid.innerHTML = html;
+        }
+        
+        function getAmenityIcon(type) {
+            const icons = {
+                restroom: '🚻',
+                cafe: '☕',
+                transport: '🚇',
+                info: 'ℹ️'
+            };
+            return icons[type] || '📍';
+        }
+        
+        function generateForecast() {
+            const forecastContainer = document.getElementById('forecastDays');
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+            const conditions = ['sunny', 'cloudy', 'rainy', 'partly-cloudy', 'sunny'];
+            const temps = [24, 22, 19, 21, 26];
+            
+            let html = '';
+            for (let i = 0; i < 5; i++) {
+                html += `
+                    <div class="flex items-center justify-between py-2">
+                        <span class="text-white/80 text-sm">${days[i]}</span>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-white text-sm">${temps[i]}°</span>
+                            <span class="text-white/60 text-sm">${temps[i] - 5}°</span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            forecastContainer.innerHTML = html;
+        }
+        
+        function updateAgriculturalData(weatherData) {
+            const agriculturalContainer = document.getElementById('agriculturalData');
+            const alertsContainer = document.getElementById('weatherAlerts');
+            
+            // Calculate agricultural recommendations based on weather
+            const recommendations = calculateAgriculturalRecommendations(weatherData);
+            const alerts = generateWeatherAlerts(weatherData);
+            
+            let html = '';
+            recommendations.forEach(rec => {
+                const title = currentLanguage === 'ar' ? rec.titleAr : rec.titleEn;
+                const desc = currentLanguage === 'ar' ? rec.descAr : rec.descEn;
+                html += `
+                    <div class="flex items-start space-x-3">
+                        <span class="text-2xl">${rec.icon}</span>
+                        <div>
+                            <h6 class="text-white font-medium text-sm">${title}</h6>
+                            <p class="text-white/70 text-xs">${desc}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            agriculturalContainer.innerHTML = html;
+            
+            // Update alerts
+            let alertsHtml = '';
+            alerts.forEach(alert => {
+                const message = currentLanguage === 'ar' ? alert.messageAr : alert.messageEn;
+                alertsHtml += `<div class="flex items-center space-x-2 mb-1">
+                    <span>${alert.icon}</span>
+                    <span class="text-xs">${message}</span>
+                </div>`;
+            });
+            alertsContainer.innerHTML = alertsHtml || (currentLanguage === 'ar' ? 'لا توجد تنبيهات حالياً' : 'No current alerts');
+        }
+        
+        function calculateAgriculturalRecommendations(data) {
+            const recommendations = [];
+            const temp = data.main.temp;
+            const humidity = data.main.humidity;
+            const windSpeed = data.wind.speed;
+            
+            // Planting recommendations
+            if (temp >= 15 && temp <= 25 && humidity > 50) {
+                recommendations.push({
+                    icon: '🌱',
+                    titleEn: 'Ideal Planting Conditions',
+                    titleAr: 'ظروف زراعة مثالية',
+                    descEn: 'Perfect temperature and humidity for seed germination',
+                    descAr: 'درجة حرارة ورطوبة مثالية لإنبات البذور'
+                });
+            }
+            
+            // Watering recommendations
+            if (humidity < 40 || temp > 30) {
+                recommendations.push({
+                    icon: '💧',
+                    titleEn: 'Increase Irrigation',
+                    titleAr: 'زيادة الري',
+                    descEn: 'Low humidity or high temperature requires more watering',
+                    descAr: 'الرطوبة المنخفضة أو درجة الحرارة العالية تتطلب المزيد من الري'
+                });
+            }
+            
+            // Harvesting recommendations
+            if (humidity < 60 && windSpeed < 15 && temp < 28) {
+                recommendations.push({
+                    icon: '🌾',
+                    titleEn: 'Good Harvesting Weather',
+                    titleAr: 'طقس جيد للحصاد',
+                    descEn: 'Low humidity and moderate winds ideal for harvesting',
+                    descAr: 'الرطوبة المنخفضة والرياح المعتدلة مثالية للحصاد'
+                });
+            }
+            
+            return recommendations;
+        }
+        
+        function generateWeatherAlerts(data) {
+            const alerts = [];
+            const windSpeed = data.wind.speed;
+            const temp = data.main.temp;
+            
+            if (windSpeed > 25) {
+                alerts.push({
+                    icon: '💨',
+                    messageEn: 'Strong winds may damage crops',
+                    messageAr: 'الرياح القوية قد تضر بالمحاصيل'
+                });
+            }
+            
+            if (temp > 35) {
+                alerts.push({
+                    icon: '🌡️',
+                    messageEn: 'Extreme heat warning - protect livestock',
+                    messageAr: 'تحذير من الحرارة الشديدة - احم الماشية'
+                });
+            }
+            
+            if (temp < 0) {
+                alerts.push({
+                    icon: '❄️',
+                    messageEn: 'Frost warning - cover sensitive plants',
+                    messageAr: 'تحذير من الصقيع - غطي النباتات الحساسة'
+                });
+            }
+            
+            return alerts;
+        }
+        
+        function updateCrowdingIndex(weatherData, location) {
+            const crowdingContainer = document.getElementById('crowdingIndex');
+            const crowdingData = calculateCrowdingIndex(weatherData, location);
+            
+            let html = '';
+            crowdingData.forEach(spot => {
+                const name = currentLanguage === 'ar' ? spot.nameAr : spot.nameEn;
+                const level = currentLanguage === 'ar' ? spot.levelAr : spot.levelEn;
+                const reason = currentLanguage === 'ar' ? spot.reasonAr : spot.reasonEn;
+                
+                html += `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-white/80 text-sm">${name}</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-3 h-3 ${spot.color} rounded-full"></div>
+                                <span class="text-white text-sm">${level}</span>
+                            </div>
+                        </div>
+                        <p class="text-white/60 text-xs">${reason}</p>
+                    </div>
+                `;
+            });
+            
+            crowdingContainer.innerHTML = html;
+        }
+        
+        function calculateCrowdingIndex(weatherData, location) {
+            const today = new Date();
+            const isWeekend = today.getDay() === 0 || today.getDay() === 6;
+            const temp = weatherData.main.temp;
+            const condition = weatherData.weather[0].main;
+            
+            // Sample tourist spots with dynamic crowding calculation
+            const spots = [
+                {
+                    nameEn: 'Main Square', nameAr: 'الساحة الرئيسية',
+                    baseCrowd: isWeekend ? 'High' : 'Medium'
+                },
+                {
+                    nameEn: 'City Park', nameAr: 'حديقة المدينة',
+                    baseCrowd: 'Medium'
+                },
+                {
+                    nameEn: 'Historic District', nameAr: 'الحي التاريخي',
+                    baseCrowd: 'Low'
+                }
+            ];
+            
+            return spots.map(spot => {
+                let crowdLevel = spot.baseCrowd;
+                let color = 'bg-yellow-500';
+                let reasonEn = 'Normal visitor levels expected';
+                let reasonAr = 'مستويات زوار عادية متوقعة';
+                
+                // Adjust based on weather
+                if (condition === 'Rain') {
+                    crowdLevel = 'Low';
+                    color = 'bg-green-500';
+                    reasonEn = 'Rainy weather reduces visitors';
+                    reasonAr = 'الطقس الممطر يقلل من الزوار';
+                } else if (temp > 15 && temp < 25 && condition === 'Clouds') {
+                    crowdLevel = 'High';
+                    color = 'bg-red-500';
+                    reasonEn = 'Perfect cloudy weather attracts more visitors';
+                    reasonAr = 'الطقس الغائم المثالي يجذب المزيد من الزوار';
+                }
+                
+                return {
+                    ...spot,
+                    levelEn: crowdLevel,
+                    levelAr: crowdLevel === 'High' ? 'عالي' : crowdLevel === 'Medium' ? 'متوسط' : 'منخفض',
+                    color,
+                    reasonEn,
+                    reasonAr
+                };
+            });
+        }
+        
+        // Initialize with sample data
+        document.getElementById('locationInput').value = 'New York, NY';
+        
+        // Add enter key support for search
+        document.getElementById('locationInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchWeather();
+            }
+        });
+        
+        // Initialize language system on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            toggleLanguage('en'); // Set default language
+            
+            // Add placeholder translations
+            const locationInput = document.getElementById('locationInput');
+            locationInput.setAttribute('data-placeholder-en', 'Enter city or address...');
+            locationInput.setAttribute('data-placeholder-ar', 'أدخل المدينة أو العنوان...');
+            
+            // Set up real-time updates
+            setInterval(() => {
+                const location = document.getElementById('locationInput').value;
+                if (location && !document.getElementById('weatherDisplay').classList.contains('hidden')) {
+                    // Refresh data every 10 minutes
+                    fetchRealWeatherData(location);
+                }
+            }, 600000);
+        });
+        
+        // Update placeholder text based on language
+        function updatePlaceholders() {
+            const locationInput = document.getElementById('locationInput');
+            const placeholder = locationInput.getAttribute(`data-placeholder-${currentLanguage}`);
+            if (placeholder) {
+                locationInput.placeholder = placeholder;
+            }
+        }
+        
+        // Enhanced language toggle with placeholder updates
+        const originalToggleLanguage = toggleLanguage;
+        toggleLanguage = function(lang) {
+            originalToggleLanguage(lang);
+            updatePlaceholders();
+        };
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97cd149be0daf9ec',t:'MTc1NzQ4Nzk2My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
